@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and preferences for an authenticated JARVIS AI user. Strictly isolated per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID and owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "User display name shown in greetings and settings."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Private authenticated email address (PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL (https) or empty string."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": ["hi", "en", "ur", "bn", "ta", "te", "mr", "gu", "pa", "ml", "kn", "fr", "es", "ar", "de", "ja", "pt"],
+          "description": "Preferred ISO language code (default Hindi)."
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 10,
+          "enum": ["dark", "light"],
+          "description": "UI color theme preference."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Browser notification preference."
+        },
+        "saveLocalHistory": {
+          "type": "boolean",
+          "description": "Whether to mirror guest/offline chat history in local storage."
+        },
+        "enterToSend": {
+          "type": "boolean",
+          "description": "Whether pressing Enter sends chat messages."
+        },
+        "showRightPanel": {
+          "type": "boolean",
+          "description": "Desktop assistant info panel visibility preference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (Firestore Timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last server update timestamp (Firestore Timestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "preferredLanguage",
+        "theme",
+        "notificationsEnabled",
+        "saveLocalHistory",
+        "enterToSend",
+        "showRightPanel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A private chat or translation conversation thread belonging to a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic conversation ID matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Conversation title."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": ["hi", "en", "ur", "bn", "ta", "te", "mr", "gu", "pa", "ml", "kn", "fr", "es", "ar", "de", "ja", "pt"],
+          "description": "Language code of the conversation."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Denormalized count of messages in this conversation (0..5000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (Firestore Timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last server update timestamp (Firestore Timestamp)."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "language",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An individual user or assistant message stored inside a conversation subcollection. Deterministic IDs prevent duplicate messages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic message ID matching the document ID to prevent duplicates."
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable parent conversation ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["user", "assistant"],
+          "description": "Immutable sender role."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32000,
+          "description": "Message text content."
+        },
+        "mode": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["chat", "translate"],
+          "description": "Interaction mode."
+        },
+        "targetLanguage": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": ["", "hi", "en", "ur", "bn", "ta", "te", "mr", "gu", "pa", "ml", "kn", "fr", "es", "ar", "de", "ja", "pt"],
+          "description": "Target language code when mode is translate, or empty string."
+        },
+        "error": {
+          "type": "boolean",
+          "description": "Whether the message records a delivery or API error state."
+        },
+        "clientTimestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO-8601 client timestamp for deterministic ordering within a conversation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (Firestore Timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last server update timestamp (Firestore Timestamp)."
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "ownerId",
+        "role",
+        "content",
+        "mode",
+        "targetLanguage",
+        "error",
+        "clientTimestamp",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile and UI/language preferences (strict owner-only PII access, no collection listing)."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
+      },
+      "description": "Private per-user chat and translation conversation headers."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ChatMessage"
+      },
+      "description": "Private per-conversation messages stored as a subcollection to avoid unbounded document arrays."
+    }
+  }
+}

@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Pillar 3: Path Variable Hardening (ID Poisoning Guard)
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguageCode(code) {
+      return code is string &&
+        code.size() >= 2 &&
+        code.size() <= 8 &&
+        code in [
+          'hi', 'en', 'ur', 'bn', 'ta', 'te', 'mr', 'gu', 'pa',
+          'ml', 'kn', 'fr', 'es', 'ar', 'de', 'ja', 'pt'
+        ];
+    }
+
+    function isValidTargetLanguage(code) {
+      return code is string &&
+        code.size() <= 8 &&
+        (code == '' || isValidLanguageCode(code));
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        (url == '' || url.matches('^https://.*'));
+    }
+
+    // -------------------------------------------------------------------------
+    // Pillar 2: Validation Blueprints (Anti-Update-Gap Helpers)
+    // Exact maxLength & regex constants synchronized with firebase-blueprint.json
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLanguage',
+          'theme',
+          'notificationsEnabled',
+          'saveLocalHistory',
+          'enterToSend',
+          'showRightPanel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLanguage',
+          'theme',
+          'notificationsEnabled',
+          'saveLocalHistory',
+          'enterToSend',
+          'showRightPanel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        isValidPhotoUrl(data.photoURL) &&
+        isValidLanguageCode(data.preferredLanguage) &&
+        data.theme is string &&
+        data.theme.size() <= 10 &&
+        data.theme in ['dark', 'light'] &&
+        data.notificationsEnabled is bool &&
+        data.saveLocalHistory is bool &&
+        data.enterToSend is bool &&
+        data.showRightPanel is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId, conversationId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'language',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'language',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == conversationId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        isValidLanguageCode(data.language) &&
+        data.messageCount is int &&
+        data.messageCount >= 0 &&
+        data.messageCount <= 5000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, userId, conversationId, messageId) {
+      return data.keys().hasAll([
+          'id',
+          'conversationId',
+          'ownerId',
+          'role',
+          'content',
+          'mode',
+          'targetLanguage',
+          'error',
+          'clientTimestamp',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'conversationId',
+          'ownerId',
+          'role',
+          'content',
+          'mode',
+          'targetLanguage',
+          'error',
+          'clientTimestamp',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == messageId &&
+        isValidId(data.conversationId) &&
+        data.conversationId == conversationId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.role is string &&
+        data.role.size() <= 16 &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string &&
+        data.content.size() >= 1 &&
+        data.content.size() <= 32000 &&
+        data.mode is string &&
+        data.mode.size() <= 16 &&
+        data.mode in ['chat', 'translate'] &&
+        isValidTargetLanguage(data.targetLanguage) &&
+        data.error is bool &&
+        data.clientTimestamp is string &&
+        data.clientTimestamp.size() >= 1 &&
+        data.clientTimestamp.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /users/{userId} (Private PII — Strict Owner-Only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      // Never allow listing the users directory (prevents PII scraping)
+      allow list: if false;
+
+      // Single-document read restricted strictly to verified owner
+      // (allows checking own profile existence on first login when resource == null)
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        (resource == null || existing().uid == request.auth.uid);
+
+      // Profile registration / first-time cloud sync
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Action-based update (profile / preferences sync)
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().email == request.auth.token.email &&
+        (
+          // Action: Sync auth identity fields
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'email', 'updatedAt'
+          ]) ||
+          // Action: Update user preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'preferredLanguage',
+            'theme',
+            'notificationsEnabled',
+            'saveLocalHistory',
+            'enterToSend',
+            'showRightPanel',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        existing().uid == request.auth.uid;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/conversations/{conversationId}
+      // -----------------------------------------------------------------------
+      match /conversations/{conversationId} {
+        // Pillar 8: Secure List Query explicitly validates resource.data
+        allow list: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow get: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(conversationId) &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        // Pillar 1 & 7: Master Gate + Atomicity Guarantee via existsAfter/getAfter
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(conversationId) &&
+          isValidConversation(incoming(), userId, conversationId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        // Action-based updates wrapped with isValidConversation
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(conversationId) &&
+          isValidConversation(incoming(), userId, conversationId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action: Touch conversation when messages are added or retried
+            incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'updatedAt']) ||
+            // Action: Rename conversation title
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']) ||
+            // Action: Update conversation language, title & count
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'language', 'messageCount', 'updatedAt'])
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(conversationId) &&
+          existing().ownerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        // ---------------------------------------------------------------------
+        // Subcollection: /users/{userId}/conversations/{conversationId}/messages/{messageId}
+        // ---------------------------------------------------------------------
+        match /messages/{messageId} {
+          // Pillar 8: Secure List Query explicitly validates resource.data
+          allow list: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(conversationId) &&
+            existing().ownerId == request.auth.uid &&
+            existing().conversationId == conversationId;
+
+          allow get: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(conversationId) &&
+            isValidId(messageId) &&
+            (
+              resource == null ||
+              (existing().ownerId == request.auth.uid && existing().conversationId == conversationId)
+            ) &&
+            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+
+          // Pillar 1 & 7: Supports atomic writeBatch creation with parent conversation
+          allow create: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(conversationId) &&
+            isValidId(messageId) &&
+            isValidMessage(incoming(), userId, conversationId, messageId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)) &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+
+          // Action-based update (finalize assistant reply or retry error message)
+          allow update: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(conversationId) &&
+            isValidId(messageId) &&
+            isValidMessage(incoming(), userId, conversationId, messageId) &&
+            incoming().id == existing().id &&
+            incoming().conversationId == existing().conversationId &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['content', 'error', 'updatedAt']) &&
+            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+
+          allow delete: if isVerifiedOwner(userId) &&
+            isValidId(userId) &&
+            isValidId(conversationId) &&
+            isValidId(messageId) &&
+            existing().ownerId == request.auth.uid &&
+            existing().conversationId == conversationId &&
+            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        }
+      }
+    }
+  }
+}

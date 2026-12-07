@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS AI",
+  "description": "Your Personal Intelligent Assistant — multilingual AI dashboard, secure text chat, and installable cross-platform Progressive Web App.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">JARVIS AI</string>
+    <string name="app_tagline">Hindi-First Voice &amp; Phone Control Assistant</string>
+    <string name="quick_tile_label">Wake JARVIS</string>
+    <string name="accessibility_service_label">JARVIS Navigation Helper</string>
+    <string name="accessibility_service_description">Optional hands-free accessibility helper. Allows JARVIS AI to execute explicit user commands for Home, Back, and Recent Apps only. JARVIS AI does NOT read window content, keystrokes, passwords, OTPs, or private messages, and never taps permission dialogs automatically.</string>
+    <string name="screen_capture_channel_name">Screen Assistant</string>
+    <string name="screen_capture_notification_title">JARVIS Screen Assistant Active</string>
+    <string name="screen_capture_notification_body">Capturing one screen frame with your consent. Tap STOP in JARVIS to cancel immediately.</string>
+</resources>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#080B12"/>
+  <circle cx="256" cy="256" r="184" stroke="#168BFF" stroke-width="10" stroke-opacity="0.45"/>
+  <circle cx="256" cy="256" r="144" stroke="url(#jarvisRing)" stroke-width="18" stroke-dasharray="620 90" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="102" stroke="#00D9FF" stroke-width="10" stroke-opacity="0.85" stroke-dasharray="410 70" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="64" stroke="#168BFF" stroke-width="5" stroke-opacity="0.5"/>
+  <circle cx="256" cy="256" r="28" fill="url(#jarvisCore)"/>
+  <defs>
+    <linearGradient id="jarvisRing" x1="112" y1="112" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00D9FF"/>
+      <stop offset="1" stop-color="#168BFF"/>
+    </linearGradient>
+    <radialGradient id="jarvisCore" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 256) rotate(90) scale(28)">
+      <stop stop-color="#E0F7FF"/>
+      <stop offset="0.55" stop-color="#00D9FF"/>
+      <stop offset="1" stop-color="#168BFF"/>
+    </radialGradient>
+  </defs>
+</svg>

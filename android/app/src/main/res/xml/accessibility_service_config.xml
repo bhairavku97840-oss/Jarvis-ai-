@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Narrowly scoped AccessibilityService configuration.
+     canRetrieveWindowContent is explicitly false: JARVIS AI never inspects window hierarchies,
+     keystrokes, passwords, OTPs, or other apps' private messages.
+     Used exclusively for user-triggered Home, Back, and Recent Apps navigation. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:accessibilityFlags="flagDefault"
+    android:canPerformGestures="false"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="500"
+    android:settingsActivity="com.jarvisai.app.MainActivity" />

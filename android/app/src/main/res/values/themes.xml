@@ -1,0 +1,20 @@
+<resources>
+    <color name="jarvis_bg">#080B12</color>
+    <color name="jarvis_accent">#00D9FF</color>
+
+    <!-- AppCompat NoActionBar ensures full BiometricPrompt dialog compatibility across API 26–35 -->
+    <style name="Theme.JarvisAI" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorAccent">@color/jarvis_accent</item>
+        <item name="android:windowBackground">@color/jarvis_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Official AndroidX SplashScreen theme (Android 8–15 / API 26–35) -->
+    <style name="Theme.JarvisAI.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/jarvis_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_orb</item>
+        <item name="windowSplashScreenAnimationDuration">300</item>
+        <item name="postSplashScreenTheme">@style/Theme.JarvisAI</item>
+    </style>
+</resources>

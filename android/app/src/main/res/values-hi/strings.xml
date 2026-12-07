@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">JARVIS AI</string>
+    <string name="app_tagline">हिन्दी-प्रमुख वॉइस और फ़ोन कंट्रोल असिस्टेंट</string>
+    <string name="quick_tile_label">JARVIS जगाएं</string>
+    <string name="accessibility_service_label">JARVIS नेविगेशन सहायक</string>
+    <string name="accessibility_service_description">वैकल्पिक हैंड्स-फ़्री एक्सेसिबिलिटी सहायक। यह केवल आपके स्पष्ट आदेश पर Home, Back और Recent Apps नेविगेशन के लिए है। JARVIS AI स्क्रीन के पासवर्ड, OTP, कीस्ट्रोक या अन्य ऐप्स के निजी संदेश नहीं पढ़ता और न ही किसी अनुमति डायलॉग को बायपास करता है।</string>
+    <string name="screen_capture_channel_name">स्क्रीन असिस्टेंट</string>
+    <string name="screen_capture_notification_title">JARVIS स्क्रीन असिस्टेंट सक्रिय</string>
+    <string name="screen_capture_notification_body">आपकी सहमति से एक स्क्रीन फ़्रेम लिया जा रहा है। तुरंत रोकने के लिए STOP दबाएं।</string>
+</resources>

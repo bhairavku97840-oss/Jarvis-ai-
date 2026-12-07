@@ -1,0 +1,10 @@
+# Copy this file to local.properties (which is gitignored and excluded from ZIP exports).
+# Android Studio automatically adds sdk.dir when you open the project.
+# sdk.dir=/path/to/Android/sdk
+
+# Backend API URL for JARVIS AI (NEVER put GEMINI_API_KEY in this file or inside the APK).
+# - For Android Emulator connecting to your local dev server on port 3000:
+BACKEND_BASE_URL=http://10.0.2.2:3000
+
+# - For a physical Android phone or Release APK / Google Play AAB, use your deployed HTTPS backend:
+# BACKEND_BASE_URL=https://your-jarvis-backend.example.com
